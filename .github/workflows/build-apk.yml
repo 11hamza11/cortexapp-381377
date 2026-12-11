@@ -1,0 +1,54 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Project
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+
+      - name: Build Installable Signed Debug APK
+        run: gradle assembleDebug
+
+      - name: Prepare Direct APK File
+        run: cp app/build/outputs/apk/debug/app-debug.apk ./محاكي_ستاجات_الهضمية_Cortex_Team-v1.0.0.apk
+
+      - name: Save APK to apk-output branch for Direct API Download
+        run: |
+          mkdir -p /tmp/apk_out
+          cp ./محاكي_ستاجات_الهضمية_Cortex_Team-v1.0.0.apk /tmp/apk_out/app.apk
+          cd /tmp/apk_out
+          git init
+          git config user.name "HTML-to-APK-Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git checkout -b apk-output
+          git add app.apk
+          git commit -m "APK Build #${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" apk-output
+
+      - name: Publish Direct Downloadable APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: "محاكي ستاجات الهضمية Cortex Team v1.0.0 (Build #${{ github.run_number }})"
+          files: |
+            ./محاكي_ستاجات_الهضمية_Cortex_Team-v1.0.0.apk
